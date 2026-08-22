@@ -46,7 +46,9 @@ class UploadCommand extends CommandBase
 
     protected function uploadDirectory(InputInterface $input, string $dir): void
     {
-        foreach (new DirectoryIterator($dir) as $file) {
+        $this->io->writeln('Uploading directory: ' . $dir);
+        $iterator = new DirectoryIterator($dir);
+        foreach ($iterator as $file) {
             if ($file->isDot()) {
                 continue;
             }
