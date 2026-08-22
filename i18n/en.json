@@ -29,7 +29,8 @@
   "no-photos-found": "No photos found.",
   "page-i-of-n": "Page $1 of $2",
   "already-has-checksum": "Already has checksum: $1 $2",
-  "unable-to-download": "Unable to download: $1 $2",
+  "skipping-media-type": "Skipping media type '$1': $2 $3",
+  "unable-to-download": "Unable to download. $1 $2 Error: $3",
   "added-checksum": "Added checksum machine tag: $1 $2",
 
   "command-download-user-desc": "Download a user's photos and compile metadata files according to a template.",

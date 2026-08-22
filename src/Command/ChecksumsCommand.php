@@ -110,21 +110,35 @@ class ChecksumsCommand extends CommandBase
             return;
         }
 
-        // Download the file.
+        // Skip videos.
         $photoInfo = $flickr->photos()->getInfo($photo['id']);
+        if ($photoInfo['media'] === 'video') {
+            $params = [$photoInfo['media'], $photo['id'], $shortUrl];
+            $this->io->writeln($this->msg('skipping-media-type', $params));
+
+            return;
+        }
+
+        // Download the file.
         $originalUrl = $flickr->urls()->getImageUrl($photoInfo, PhotosApi::SIZE_ORIGINAL);
         $tmpFilename = $this->tmpDir . '/checksumming.' . $photoInfo['originalformat'];
         $client = new Client();
         try {
             $response = $client->get($originalUrl, [RequestOptions::SINK => fopen($tmpFilename, 'w+')]);
         } catch (Exception $exception) {
-            $this->io->error($this->msg('unable-to-download', [$photo['id'], $shortUrl]));
+            // Stop processing if we've been rate-limited.
+            if ($exception->getCode() === 429) {
+                throw $exception;
+            }
+            // Otherwise report the error and try to carry on.
+            $this->io->error($this->msg('unable-to-download', [$photo['id'], $shortUrl, $exception->getMessage()]));
 
             return;
         }
 
         if ($response->getStatusCode() !== 200) {
-            $this->io->error($this->msg('unable-to-download', [$photo['id'], $shortUrl]));
+            $params = [$photo['id'], $shortUrl, 'HTTP ' . $response->getStatusCode()];
+            $this->io->error($this->msg('unable-to-download', $params));
 
             return;
         }
