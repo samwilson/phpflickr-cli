@@ -66,20 +66,13 @@ abstract class CommandBase extends Command
     protected function configure(): void
     {
         parent::configure();
+        $projectDir = dirname(__DIR__, 2);
 
         // Set up i18n.
         $this->intuition = new Intuition('phpflickr-cli');
-        $this->intuition->registerDomain('phpflickr-cli', dirname(__DIR__, 2) . '/i18n');
+        $this->intuition->registerDomain('phpflickr-cli', $projectDir . '/i18n');
 
-        // Use the current working directory for the config file,
-        // but that can on some systems so we fall back to the script's directory.
-        $configDir = getcwd();
-
-        if (false === $configDir) {
-            $configDir = dirname(__DIR__, 2);
-        }
-
-        $default = rtrim($configDir, DIRECTORY_SEPARATOR) . '/config.yml';
+        $default = $projectDir . '/config.yml';
         $this->addOption('config', 'c', InputOption::VALUE_OPTIONAL, $this->msg('option-config-desc'), $default);
     }
 
