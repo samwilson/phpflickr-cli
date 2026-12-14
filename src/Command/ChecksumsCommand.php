@@ -8,8 +8,8 @@ use DirectoryIterator;
 use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\RequestOptions;
-use Samwilson\PhpFlickr\PhotosApi;
 use Samwilson\PhpFlickr\PhpFlickr;
+use Symfony\Component\Console\Application;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -17,8 +17,15 @@ use Symfony\Component\Filesystem\Filesystem;
 
 class ChecksumsCommand extends CommandBase
 {
-    /** @var string */
-    protected $tmpDir;
+    protected string $tmpDir;
+
+    private Client $client;
+
+    public function __construct(string $name, Application $application)
+    {
+        parent::__construct($name, $application);
+        $this->client = new Client();
+    }
 
     protected function configure(): void
     {
@@ -57,12 +64,13 @@ class ChecksumsCommand extends CommandBase
                 null,
                 null,
                 null,
-                'o_url, tags',
+                'url_o,tags,machine_tags,media,original_format',
                 500,
                 $page
             );
+            $pageCount = (int) $photos['pages'];
 
-            if (0 === $photos['pages']) {
+            if (0 === $pageCount) {
                 $this->io->warning($this->msg('no-photos-found'));
 
                 return 0;
@@ -76,7 +84,7 @@ class ChecksumsCommand extends CommandBase
             }
 
             $page++;
-        } while ($photos['page'] !== $photos['pages']);
+        } while ($page <= $pageCount);
 
         // Clean up the temporary directory.
         $di = new DirectoryIterator($this->tmpDir);
@@ -111,20 +119,18 @@ class ChecksumsCommand extends CommandBase
         }
 
         // Skip videos.
-        $photoInfo = $flickr->photos()->getInfo($photo['id']);
-        if ($photoInfo['media'] === 'video') {
-            $params = [$photoInfo['media'], $photo['id'], $shortUrl];
+        if ($photo['media'] === 'video') {
+            $params = [$photo['media'], $photo['id'], $shortUrl];
             $this->io->writeln($this->msg('skipping-media-type', $params));
 
             return;
         }
 
         // Download the file.
-        $originalUrl = $flickr->urls()->getImageUrl($photoInfo, PhotosApi::SIZE_ORIGINAL);
-        $tmpFilename = $this->tmpDir . '/checksumming.' . $photoInfo['originalformat'];
-        $client = new Client();
+        $originalUrl = $photo['url_o'];
+        $tmpFilename = $this->tmpDir . '/checksumming.' . $photo['originalformat'];
         try {
-            $response = $client->get($originalUrl, [RequestOptions::SINK => fopen($tmpFilename, 'w+')]);
+            $response = $this->client->get($originalUrl, [RequestOptions::SINK => fopen($tmpFilename, 'w+')]);
         } catch (Exception $exception) {
             // Stop processing if we've been rate-limited.
             if ($exception->getCode() === 429) {
